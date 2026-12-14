@@ -1,0 +1,9 @@
+# WiFi / MQTT passwords - never commit
+arduino_secrets.h
+
+# editor / OS clutter
+.DS_Store
+Thumbs.db
+*.blend1
+.vscode/
+build/
