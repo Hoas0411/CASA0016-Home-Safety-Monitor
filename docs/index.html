@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Home Safety</title>
+  <meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f0f10" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-state="none">
+  <div class="glow"></div>
+  <main>
+    <header class="brand">Home Safety</header>
+
+    <section class="hero">
+      <div class="orb"><span></span></div>
+      <h1 id="state">Connecting</h1>
+      <p id="detail">&nbsp;</p>
+    </section>
+
+    <section class="tiles">
+      <article class="tile" id="gas">
+        <div class="top">
+          <svg viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1-3.6 2.2-4.6.2 1.6 1 2.6 2 2.6-.6-2.6.2-5.4.8-8z"/></svg>
+          <span class="name">Gas</span>
+          <span class="chip" id="gas-c"></span>
+        </div>
+        <div class="value" id="gas-v">–</div>
+        <div class="sub" id="gas-s">&nbsp;</div>
+      </article>
+
+      <article class="tile" id="temp">
+        <div class="top">
+          <svg viewBox="0 0 24 24"><path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 17.5v-6"/></svg>
+          <span class="name">Temperature</span>
+          <span class="chip" id="temp-c"></span>
+        </div>
+        <div class="value"><span id="temp-v">–</span><small>°C</small></div>
+        <div class="sub" id="temp-s">&nbsp;</div>
+      </article>
+
+      <article class="tile" id="air">
+        <div class="top">
+          <svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3"/><path d="M3 15h15a3 3 0 1 1-3 3"/><path d="M3 12h7"/></svg>
+          <span class="name">Air</span>
+          <span class="chip" id="air-c"></span>
+        </div>
+        <div class="value"><span id="air-v">–</span><small>ppb</small></div>
+        <div class="sub" id="air-s">&nbsp;</div>
+      </article>
+
+      <article class="tile" id="act">
+        <div class="top">
+          <svg viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.8"/><path d="M9 21l2.5-6 2.5 2v4"/><path d="M8 11l3-3.2 3 2.2 2.5 3"/><path d="M11.5 15l-1-5"/></svg>
+          <span class="name">Activity</span>
+          <span class="chip" id="act-c"></span>
+        </div>
+        <div class="value" id="act-v">–</div>
+        <div class="sub" id="act-s">&nbsp;</div>
+      </article>
+    </section>
+
+    <p class="foot"><i></i><span id="updated">&nbsp;</span></p>
+    <button class="alerts" id="alerts" hidden>
+      <svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
+      <span id="alerts-t">Turn on alerts</span>
+    </button>
+  </main>
+
+  <script src="mqtt.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
