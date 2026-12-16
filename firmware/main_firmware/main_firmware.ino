@@ -3,10 +3,12 @@
   -------------------------------------------------------------------------------
   Local alarms (work with or without WiFi):
     red    LED D10  Gas      MICS6814 RED channel Rs/R0 below CO_RATIO (CO / combustion gas)
-    green  LED D9   Activity PIR saw motion in the last ACTIVITY_HOLD_S seconds
+    green  LED D9   Activity PIR saw motion in the last ACTIVITY_HOLD_S seconds;
+                             blinks (with beeps) when there has been no movement for INACTIVE_S (3 h);
+                             this alarm stays on until someone presses the button (a "I'm OK" check-in)
     yellow LED D8   Cold     DHT22 below COLD_C
     blue   LED D7   Air      SGP30 TVOC or eCO2 above the limit
-  Buzzer D5: 3 beeps when a gas / cold / air alarm starts, repeated every 30 s.
+  Buzzer D5: 3 beeps when a gas / cold / air / no-movement alarm starts, repeated every 30 s.
   Grove button D3: short press = pause the sound (LEDs stay on)
                    hold 3 s    = soft power off / on (standby)
 
@@ -52,21 +54,29 @@ String clientId;
 
 // ---------- state ----------
 bool systemOn = true;
-bool gasOn = false, coldOn = false, airOn = false, actOn = false;
+bool gasOn = false, coldOn = false, airOn = false, actOn = false, inactiveOn = false;
 bool motionNow = false;
 unsigned long lastMotion = 0;
+unsigned long onSince = 0;          // power-on or last button check-in: the no-movement timer starts here
 float tempC = NAN, hum = NAN; int tvoc = 0, eco2 = 0; float coRatio = NAN;
 
 // ---------------------------------------------------------------
 void led(int pin, int maxv, bool on) { analogWrite(pin, on ? maxv : 0); }   // SAMD: analogWrite only
 void allLeds(bool on) { led(LED_GAS, MAX_GAS, on); led(LED_ACT, MAX_ACT, on); led(LED_COLD, MAX_COLD, on); led(LED_AIR, MAX_AIR, on); }
-void showAlarms() { led(LED_GAS, MAX_GAS, gasOn); led(LED_ACT, MAX_ACT, actOn); led(LED_COLD, MAX_COLD, coldOn); led(LED_AIR, MAX_AIR, airOn); }
+void showAlarms() {
+  bool blink = (millis() / 500) % 2;                       // green blinks while nobody has moved for INACTIVE_S
+  led(LED_GAS, MAX_GAS, gasOn); led(LED_ACT, MAX_ACT, actOn || (inactiveOn && blink));
+  led(LED_COLD, MAX_COLD, coldOn); led(LED_AIR, MAX_AIR, airOn);
+}
 void beep(int n, int ms = 100) { for (int i = 0; i < n; i++) { tone(BUZZER, 4000); delay(ms); noTone(BUZZER); delay(ms); } }
 
 // ---------- alarm logic (with hysteresis so LEDs do not flicker) ----------
 void evaluate(unsigned long now) {
   if (motionNow) lastMotion = now;
   actOn = lastMotion != 0 && now - lastMotion < ACTIVITY_HOLD_S * 1000UL;
+  unsigned long lastSeen = max(lastMotion, onSince);
+  // latched: once on, only the button clears it, so a pet, curtain or heater can't switch it off
+  if (!inactiveOn && now - lastSeen >= INACTIVE_S * 1000UL) inactiveOn = true;
 
   if (!isnan(tempC)) {
     if (!coldOn && tempC < COLD_C) coldOn = true;
@@ -85,7 +95,7 @@ void evaluate(unsigned long now) {
 bool paused = false;
 uint8_t lastMask = 0;
 unsigned long lastBeep = 0;
-uint8_t alarmMask() { return (gasOn ? 1 : 0) | (coldOn ? 2 : 0) | (airOn ? 4 : 0); }
+uint8_t alarmMask() { return (gasOn ? 1 : 0) | (coldOn ? 2 : 0) | (airOn ? 4 : 0) | (inactiveOn ? 32 : 0); }
 void handleAlarm(unsigned long now) {
   uint8_t m = alarmMask();
   if (m & ~lastMask) { paused = false; beep(3); lastBeep = now; }          // a new alarm
@@ -169,7 +179,7 @@ void publishData() {
   j += ",\"mics\":\"" + String(micsStateName()) + "\"";
   j += ",\"motion\":" + b(actOn);
   j += ",\"last_motion_s\":" + String(sinceMotion);
-  j += ",\"alarm\":{\"gas\":" + b(gasOn) + ",\"cold\":" + b(coldOn) + ",\"air\":" + b(airOn) + "}";
+  j += ",\"alarm\":{\"gas\":" + b(gasOn) + ",\"cold\":" + b(coldOn) + ",\"air\":" + b(airOn) + ",\"inactive\":" + b(inactiveOn) + "}";
   j += ",\"paused\":" + b(paused && alarmMask());
   j += ",\"rssi\":" + String(WiFi.RSSI());
   j += "}";
@@ -206,7 +216,7 @@ void netService(unsigned long now) {
 // ---------- soft power ----------
 void powerOff() {
   systemOn = false;
-  gasOn = coldOn = airOn = actOn = false; paused = false; lastMask = 0; lastMotion = 0;
+  gasOn = coldOn = airOn = actOn = inactiveOn = false; paused = false; lastMask = 0; lastMotion = 0;
   noTone(BUZZER);
   tone(BUZZER, 4000, 150); delay(200); tone(BUZZER, 2500, 300); delay(350);    // falling "bye"
   for (int v = 255; v >= 0; v -= 15) { analogWrite(LED_GAS, v * MAX_GAS / 255); analogWrite(LED_ACT, v * MAX_ACT / 255);
@@ -228,7 +238,7 @@ void powerOn() {
   const int pins[4] = {LED_GAS, LED_ACT, LED_COLD, LED_AIR};
   const int maxs[4] = {MAX_GAS, MAX_ACT, MAX_COLD, MAX_AIR};
   for (int i = 0; i < 4; i++) { analogWrite(pins[i], maxs[i]); delay(150); analogWrite(pins[i], 0); }
-  paused = false; lastMask = 0; lastMotion = 0;
+  paused = false; lastMask = 0; lastMotion = 0; onSince = millis();
   publishStatus("online");
   Serial.println(F("\n>> ON. MICS warming up."));
 }
@@ -244,6 +254,10 @@ void checkButton(unsigned long now) {
       btnDownAt = now; longDone = false;
       if (systemOn) {
         noTone(BUZZER);
+        if (inactiveOn) {                              // check-in: the person is OK
+          inactiveOn = false; onSince = now;
+          Serial.println(F(">> button: no-movement alarm cleared"));
+        }
         if (alarmMask()) { paused = true; Serial.println(F(">> button: alarm sound paused")); }
       }
     }
@@ -284,6 +298,7 @@ void setup() {
   const int maxs[4] = {MAX_GAS, MAX_ACT, MAX_COLD, MAX_AIR};
   for (int i = 0; i < 4; i++) { analogWrite(pins[i], maxs[i]); delay(200); analogWrite(pins[i], 0); }
   tone(BUZZER, 2500, 120); delay(160); tone(BUZZER, 4000, 200); delay(250);
+  onSince = millis();
 
   if (WiFi.status() == WL_NO_MODULE) Serial.println(F("WiFi module not found - running offline"));
   byte mac[6]; WiFi.macAddress(mac);

@@ -79,6 +79,8 @@ function render() {
     if (a.air) issues.push("Poor air");
     if (a.gas) {
       state = "danger"; title = "Emergency"; detail = "Gas detected — open windows and leave";
+    } else if (a.inactive) {
+      state = "danger"; title = "Emergency"; detail = "No movement for a long time — please check on them";
     } else if (issues.length) {
       state = "warn"; title = "Warning"; detail = issues.join(" · ");
     } else {
@@ -120,7 +122,12 @@ function render() {
   tile("air", a.air ? "warn" : "ok", a.air ? "Poor" : "OK");
 
   // ---- activity ----
-  if (d.motion) {
+  if (a.inactive) {
+    const s = d.last_motion_s >= 0 ? d.last_motion_s + (live ? age : 0) : -1;
+    word("act-v", s >= 0 ? ago(s).replace(" ago", "") : "None");
+    $("act-s").textContent = "no movement — check on them";
+    tile("act", "bad", "Alert");
+  } else if (d.motion) {
     word("act-v", "Now");
     $("act-s").textContent = "someone is moving";
     tile("act", "active", "Moving");
@@ -150,6 +157,7 @@ function checkNewAlarms(prev, d) {
   const p = prev.alarm || {};
   if (d.alarm.gas && !p.gas) notifyUser("Emergency: gas detected", "Open windows and leave the home.", true);
   if (d.alarm.cold && !p.cold) notifyUser("Warning: room is cold", "Temperature is " + Number(d.t).toFixed(1) + " °C.");
+  if (d.alarm.inactive && !p.inactive) notifyUser("Emergency: no movement", "No movement for a long time. Please check on them.", true);
   if (d.alarm.air && !p.air) notifyUser("Warning: poor air", "TVOC " + d.tvoc + " ppb. Open a window.");
 }
 

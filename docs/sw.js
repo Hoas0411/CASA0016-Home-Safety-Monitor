@@ -1,6 +1,6 @@
 // Service worker: caches the app shell so the PWA opens instantly and installs on phones / PCs.
 // Live data always comes from MQTT, never from the cache.
-const CACHE = "hsm-v5";
+const CACHE = "hsm-v6";
 const SHELL = [
   "./", "index.html", "style.css", "app.js", "mqtt.min.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png",

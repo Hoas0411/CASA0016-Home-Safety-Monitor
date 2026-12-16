@@ -18,12 +18,12 @@ follow it on a phone or computer.
 | LED | Pin | Sensor | Alarm when |
 |---|---|---|---|
 | Red – **Gas** | D10 | MICS6814 (RED channel) | Rs/R0 drops below 0.60 (CO / combustion gases) |
-| Green – **Activity** | D9 | HC-SR501 PIR | Motion in the last 10 s (shows the person is up and about) |
+| Green – **Activity** | D9 | HC-SR501 PIR | On: motion in the last 10 s. **Blinks with beeps: no movement for 3 hours** (the person may have fallen); only a button press clears it |
 | Yellow – **Cold** | D8 | DHT22 | Room below 20 °C (UK advice is at least 18 °C; a little warmer for older people) |
 | Blue – **Air** | D7 | SGP30 | TVOC > 660 ppb or eCO₂ > 1500 ppm |
 
-- Buzzer: 3 beeps when a gas, cold or air alarm starts, repeated every 30 s.
-- Paw button: **short press** pauses the sound (the LED stays on until the problem clears);
+- Buzzer: 3 beeps when a gas, cold, air or no-movement alarm starts, repeated every 30 s.
+- Paw button: **short press** clears the no-movement alarm (an "I'm OK" check-in) and pauses the sound (the LED stays on until the problem clears);
   **hold 3 s** puts the box in standby, hold again to wake it.
 - Alarms use hysteresis so the LEDs do not flicker around the threshold.
 - The local alarms work **with or without WiFi**. The network only adds remote viewing.
@@ -90,7 +90,7 @@ publishes with the MQTT *retained* flag, so anyone who opens the app sees the la
 ```json
 {"up":512,"power":"on","t":21.4,"rh":47.2,"tvoc":120,"eco2":610,
  "co":0.97,"mics":"ok","motion":false,"last_motion_s":340,
- "alarm":{"gas":false,"cold":false,"air":false},"paused":false,"rssi":-58}
+ "alarm":{"gas":false,"cold":false,"air":false,"inactive":false},"paused":false,"rssi":-58}
 ```
 
 `co` is the MICS6814 RED-channel resistance ratio Rs/R0 (1.00 = clean air). It is a
@@ -118,7 +118,7 @@ The page answers one question: **is the home safe right now?**
 
 - **Safe** (green): no alarms.
 - **Warning** (amber): the room is cold or the air is poor.
-- **Emergency** (red): the gas sensor has triggered.
+- **Emergency** (red): the gas sensor has triggered, or nobody has moved for 3 hours.
 - **No signal** (grey): the box has gone quiet for 45 s or reported itself offline, so the
   readings are greyed out rather than shown as current.
 
@@ -266,7 +266,8 @@ calibration in genuinely clean air, ideally checked against a reference NO₂ se
   A real deployment should use a private broker with credentials and TLS on the device.
 - The web page only updates while it is open; background push alerts would need a server
   (e.g. Web Push).
-- Possible next step: an inactivity alert (no motion for several hours during the day).
+- The no-movement alarm uses a fixed 3 hours, day and night, so it can go off while the person sleeps.
+  A next step would be quiet hours at night. (`DEMO_MODE 1` shortens it to 1 minute for a demo.)
 
 ## Credits
 
