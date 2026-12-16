@@ -20,13 +20,15 @@
   #define CO_RATIO    0.60   // Rs/R0 drop for CO / combustion gases
 #endif
 
-// ---------- calibration (paste the block printed by tests/calib1_sensors) ----------
-#define TEMP_OFFSET_C   0.00   // no reference thermometer -> DHT22 factory calibration
+// ---------- calibration (from test_sketches/t08_calibration, 154 min run, 15 Dec 2026) ----------
+#define TEMP_OFFSET_C   0.00   // no reference thermometer, so trusting the DHT22's factory calibration
 #define HUM_OFFSET_PCT  0.0
-#define MICS_R0_RED     0      // ohm. 0 = measure R0 at every start-up (clean air needed)
-#define SGP_BASE_ECO2   0x0000
-#define SGP_BASE_TVOC   0x0000
-#define SGP_BASE_VALID  0      // 1 only after >= 12 h calibration run
+#define MICS_R0_RED     231652 // ohm in clean air - this is the one the gas alarm uses
+// SGP30 only ran ~2.5 h, the datasheet wants 12 h before you save a baseline,
+// so I'm not using it yet - the sensor just learns its own baseline after each start-up.
+#define SGP_BASE_ECO2   0x95DD
+#define SGP_BASE_TVOC   0xA435
+#define SGP_BASE_VALID  0
 
 // ---------- timing ----------
 #define MICS_WARMUP_S     180  // heater warm-up after power-on
