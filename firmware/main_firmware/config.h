@@ -14,7 +14,7 @@
   #define ECO2_LIMIT  1000   // ppm
   #define CO_RATIO    0.80   // MICS RED Rs/R0 (lower = more reducing gas)
 #else
-  #define COLD_C      18.0   // UK guidance: keep rooms of older people at 18 degC or above
+  #define COLD_C      20.0   // UK guidance: keep living rooms of older people at 18 degC or above, but i think for old people especially 20 degC is quite low
   #define TVOC_LIMIT  660    // ppb, "poor" band of common IAQ tables
   #define ECO2_LIMIT  1500   // ppm, ventilation needed
   #define CO_RATIO    0.60   // Rs/R0 drop for CO / combustion gases
