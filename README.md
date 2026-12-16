@@ -53,6 +53,17 @@ follow it on a phone or computer.
 | ![](images/photos/photo_13_parts_leds_mosfets_buzzer_button.jpg) | | |
 | LEDs, MOSFETs, buzzer, button | | |
 
+## Testing
+
+Each part was tested on its own first (sketches in `firmware/test_sketches`), then the full system.
+
+| LED driver and power | DHT22 cold test |
+|---|---|
+| ![LED driver breadboard, MKR, S7V8F5 and LiPo with switch](images/tests/test_led_driver_and_power.jpg) | ![Serial Monitor during the DHT22 cold test](images/tests/test_dht22_cold_serial.jpg) |
+
+Test videos: [button and buzzer](media/tests/test_button_buzzer.mp4) ·
+[SGP30 air sensor](media/tests/test_sgp30_air.mp4)
+
 ## System overview
 
 ```
